@@ -1,0 +1,50 @@
+import os
+import time
+from dotenv import load_dotenv
+from py_clob_client.client import ClobClient
+from py_clob_client.clob_types import ApiCreds
+
+# 1. SETUP: Load your credentials
+load_dotenv()
+creds = ApiCreds(
+    api_key=os.getenv("POLY_API_KEY"),
+    api_secret=os.getenv("POLY_SECRET"),
+    api_passphrase=os.getenv("POLY_PASSPHRASE")
+)
+
+# 2. INITIALIZE: Connect the bot to Polymarket
+client = ClobClient(
+    host="https://clob.polymarket.com",
+    key=os.getenv("PRIVATE_KEY"),
+    chain_id=137,
+    creds=creds,
+    signature_type=1 # Use 1 because you set up a Proxy Wallet earlier
+)
+
+# 3. SCANNER LOGIC
+# Replace these with real Token IDs from a market you want to watch
+YES_TOKEN_ID = "103752979508729258212441863154546849737875827818953210170415585301970841941928"
+NO_TOKEN_ID = "106088012841301477190775724889831454138448809094957482781853407284041292762437"
+
+def run_scanner():
+    print(f"--- Starting Scan for Market Error ---")
+    while True:
+        try:
+            # Fetch the "Best Ask" (lowest price someone is selling for)
+            yes_price = float(client.get_price(YES_TOKEN_ID, side="BUY")['price'])
+            no_price = float(client.get_price(NO_TOKEN_ID, side="BUY")['price'])
+            
+            total_sum = yes_price + no_price
+            
+            if total_sum < 0.98:
+                print(f"🔥 PROFIT FOUND! Sum: {total_sum:.4f} | YES: {yes_price} | NO: {no_price}")
+                # Real trade command will go here later!
+            else:
+                print(f"Scanning... Current sum: {total_sum:.4f} (No gap)")
+                
+        except Exception as e:
+            print(f"⚠️ Connection error: {e}")
+            
+        time.sleep(5) # Wait 5 seconds between scans to avoid being blocked
+
+run_scanner()

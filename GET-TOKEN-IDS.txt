@@ -1,0 +1,46 @@
+import requests
+import json
+
+# 1. SETUP: Replace with the slug from your browser URL
+# Example: polymarket.com/event/what-price-will-bitcoin-hit-in-february-2026
+EVENT_SLUG = "what-price-will-bitcoin-hit-in-february-2026"
+
+def discover_all_markets(slug):
+    """Fetches every specific market target within a single event."""
+    # Using the /events endpoint to see all constituent markets
+    url = f"https://gamma-api.polymarket.com/events?slug={slug}"
+    
+    try:
+        response = requests.get(url)
+        response.raise_for_status() # Check for HTTP errors
+        data = response.json()
+        
+        if not data:
+            print(f"❌ Could not find any event with slug: {slug}")
+            return
+
+        # Navigate to the list of markets within the event
+        markets = data[0].get('markets', [])
+        print(f"\n--- Found {len(markets)} Markets for this Event ---")
+
+        for m in markets:
+            question = m.get('question', 'Unknown Question')
+            raw_ids = m.get('clobTokenIds')
+            
+            # Handle cases where IDs might be stringified
+            token_ids = json.loads(raw_ids) if isinstance(raw_ids, str) else raw_ids
+            
+            if token_ids and len(token_ids) >= 2:
+                print(f"\nTarget: {question}")
+                # These are the full, long IDs your bot needs
+                print(f"✅ YES_TOKEN_ID = {token_ids[0]}")
+                print(f"✅ NO_TOKEN_ID  = {token_ids[1]}")
+            else:
+                print(f"\n⚠️ Target: {question}")
+                print("   No active Token IDs found for this specific target.")
+
+    except Exception as e:
+        print(f"❌ Error fetching data: {e}")
+
+if __name__ == "__main__":
+    discover_all_markets(EVENT_SLUG)
